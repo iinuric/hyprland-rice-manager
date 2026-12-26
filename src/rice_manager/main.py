@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -30,6 +30,12 @@ from rice_manager.backups import (
 )
 from rice_manager.dependency_checker import check_dependencies
 from rice_manager.github_import import import_github_profile
+from rice_manager.live_wallpaper import (
+    LiveWallpaperError,
+    live_wallpaper_running,
+    start_live_wallpaper,
+    stop_live_wallpaper,
+)
 from rice_manager.profile_preview import inspect_profile
 from rice_manager.profile_store import ProfileError, import_profile, list_profiles
 from rice_manager.wallpaper_library import WallpaperError, save_wallpaper_asset
@@ -42,6 +48,7 @@ class MainWindow(QMainWindow):
         self.resize(1100, 720)
         self.current_profile: Path | None = None
         self.preview_images: list[Path] = []
+        self.live_wallpaper_process = None
 
         title = QLabel("Rice Library")
         title.setObjectName("title")
@@ -61,6 +68,12 @@ class MainWindow(QMainWindow):
         self.save_wallpaper_button = QPushButton("Save selected wallpaper")
         self.save_wallpaper_button.setEnabled(False)
         self.save_wallpaper_button.clicked.connect(self.save_selected_wallpaper)
+        self.play_live_button = QPushButton("Play live wallpaper")
+        self.play_live_button.setEnabled(False)
+        self.play_live_button.clicked.connect(self.play_selected_live_wallpaper)
+        self.stop_live_button = QPushButton("Stop live wallpaper")
+        self.stop_live_button.setEnabled(False)
+        self.stop_live_button.clicked.connect(self.stop_current_live_wallpaper)
 
         self.image_preview = QLabel("Select a wallpaper or image to preview.")
         self.image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -74,6 +87,8 @@ class MainWindow(QMainWindow):
         preview_column.addWidget(preview_heading)
         preview_column.addWidget(self.image_preview, 1)
         preview_column.addWidget(self.save_wallpaper_button)
+        preview_column.addWidget(self.play_live_button)
+        preview_column.addWidget(self.stop_live_button)
 
         preview_widget = QWidget()
         preview_widget.setLayout(preview_column)
@@ -209,16 +224,21 @@ class MainWindow(QMainWindow):
         else:
             self.image_preview.setText("No supported wallpaper or image files found.")
             self.save_wallpaper_button.setEnabled(False)
+            self.play_live_button.setEnabled(False)
 
     def show_image_preview(self, current: QListWidgetItem | None, _previous=None) -> None:
         if current is None:
+            self.play_live_button.setEnabled(False)
             return
         image_path = current.data(Qt.ItemDataRole.UserRole)
         if not image_path:
             self.save_wallpaper_button.setEnabled(False)
+            self.play_live_button.setEnabled(False)
             return
         self.save_wallpaper_button.setEnabled(True)
-        if image_path.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}:
+        is_video = image_path.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}
+        self.play_live_button.setEnabled(is_video)
+        if is_video:
             self.image_preview.setPixmap(QPixmap())
             self.image_preview.setText(
                 "Live wallpaper video detected. Save it to the Live library below. "
@@ -275,6 +295,93 @@ class MainWindow(QMainWindow):
             f"{kind} saved",
             f"Copied safely into your {kind.lower()} library:\n{saved}",
         )
+
+    def play_selected_live_wallpaper(self) -> None:
+        if self.current_profile is None:
+            return
+        current = self.assets.currentItem()
+        if current is None:
+            return
+        asset = current.data(Qt.ItemDataRole.UserRole)
+        if not asset or asset.suffix.lower() not in {".mp4", ".webm", ".mkv", ".mov"}:
+            return
+        replacing = live_wallpaper_running(self.live_wallpaper_process)
+        prompt = (
+            "This will replace the live wallpaper currently started by this app. "
+            if replacing else "This will start a live wallpaper on all connected displays. "
+        )
+        prompt += (
+            "mpvpaper will play the selected video silently and loop it. "
+            "It may use CPU/GPU resources. The player will stop when you close this app. "
+            "Continue?"
+        )
+        answer = QMessageBox.question(
+            self,
+            "Start live wallpaper",
+            prompt,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            saved = save_wallpaper_asset(self.current_profile, asset)
+            if replacing:
+                stop_live_wallpaper(self.live_wallpaper_process)
+            self.live_wallpaper_process = start_live_wallpaper(saved)
+        except (WallpaperError, LiveWallpaperError, OSError) as error:
+            self.live_wallpaper_process = None
+            self.stop_live_button.setEnabled(False)
+            QMessageBox.warning(self, "Live wallpaper unavailable", str(error))
+            return
+        self.stop_live_button.setEnabled(True)
+        QMessageBox.information(
+            self,
+            "Live wallpaper started",
+            "The selected video was started on all displays. "
+            "Use Stop live wallpaper to end this app-managed session.",
+        )
+        QTimer.singleShot(1200, self.check_live_wallpaper_status)
+
+    def check_live_wallpaper_status(self) -> None:
+        if self.live_wallpaper_process is None:
+            self.stop_live_button.setEnabled(False)
+            return
+        if not live_wallpaper_running(self.live_wallpaper_process):
+            self.live_wallpaper_process = None
+            self.stop_live_button.setEnabled(False)
+            QMessageBox.warning(
+                self,
+                "Live wallpaper stopped",
+                "mpvpaper exited. Check that it supports your current Wayland session.",
+            )
+
+    def stop_current_live_wallpaper(self) -> None:
+        if self.live_wallpaper_process is None:
+            self.stop_live_button.setEnabled(False)
+            return
+        try:
+            stopped = stop_live_wallpaper(self.live_wallpaper_process)
+        except OSError as error:
+            QMessageBox.warning(self, "Could not stop live wallpaper", str(error))
+            return
+        self.live_wallpaper_process = None
+        self.stop_live_button.setEnabled(False)
+        QMessageBox.information(
+            self,
+            "Live wallpaper stopped",
+            "The live wallpaper player started by this app has been stopped."
+            if stopped else "No manager-started live wallpaper was running.",
+        )
+
+    def closeEvent(self, event) -> None:
+        if self.live_wallpaper_process is not None:
+            try:
+                stop_live_wallpaper(self.live_wallpaper_process)
+            except OSError:
+                pass
+            self.live_wallpaper_process = None
+        super().closeEvent(event)
 
     def show_dependencies(self) -> None:
         if self.current_profile is None or not self.current_profile.is_dir():
