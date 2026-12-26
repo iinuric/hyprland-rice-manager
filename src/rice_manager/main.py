@@ -11,16 +11,16 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
-    QMessageBox,
     QInputDialog,
+    QMessageBox,
     QPushButton,
     QHBoxLayout,
     QVBoxLayout,
     QWidget,
 )
 
-from rice_manager.profile_store import ProfileError, import_profile, list_profiles
 from rice_manager.github_import import import_github_profile
+from rice_manager.profile_store import ProfileError, import_profile, list_profiles
 
 
 class MainWindow(QMainWindow):
@@ -132,7 +132,7 @@ class MainWindow(QMainWindow):
             return
         self.refresh_profiles()
         QMessageBox.information(
-            self, "Rice imported", f"GitHub repository saved to:\\n{imported}"
+            self, "Rice imported", f"GitHub repository saved to:\n{imported}"
         )
 
     def import_rice(self) -> None:
