@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import stat
 import tempfile
@@ -69,7 +70,7 @@ def _request(url: str, *, accept: str = "application/vnd.github+json") -> bytes:
 def _extract_archive(archive_data: bytes, destination: Path) -> Path:
     """Extract a GitHub ZIP while rejecting traversal, links, and oversized archives."""
     try:
-        archive = zipfile.ZipFile(__import__("io").BytesIO(archive_data))
+        archive = zipfile.ZipFile(io.BytesIO(archive_data))
     except (zipfile.BadZipFile, OSError) as error:
         raise ProfileError("GitHub returned an invalid repository archive.") from error
 
