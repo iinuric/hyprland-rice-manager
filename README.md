@@ -1,17 +1,31 @@
 # Hyprland Rice Manager
 
-A graphical desktop application for organizing, previewing, importing, and switching between Hyprland rice profiles.
+A graphical desktop application for organizing Hyprland rice profiles.
 
 ## Features
 
-- Import rice folders into a local profile library.
+- Import rice folders from your computer.
+- Import public GitHub repositories, including a selected branch.
 - Browse imported profiles and see basic file information.
-- Keep multiple profiles separately.
-- Planned: GitHub import, previews, dependency checks, backups, restore, and safe apply.
+- Keep multiple profiles separately in a local library.
+- Planned: profile previews, dependency checks, backups, restore, and safe apply.
 
 ## Current status
 
-Early development. Local folder importing is implemented. Imported files are stored under `~/.local/share/hyprland-rice-manager/profiles`. The app does not execute imported files or apply them to your desktop.
+Early development. Local-folder and public GitHub importing are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+
+The application treats imported repositories as data: it does not run scripts, install packages, or apply configuration files to your desktop.
+
+## Importing from GitHub
+
+Use **Import from GitHub** and paste a public repository URL, for example:
+
+```text
+https://github.com/owner/repository
+https://github.com/owner/repository/tree/branch-name
+```
+
+Private repositories are not supported yet. GitHub imports are limited to a 50 MB download and 250 MB extracted size. Unsafe archive paths, symbolic links, and special files are rejected.
 
 ## Development
 
@@ -24,9 +38,15 @@ pip install -e '.[dev]'
 python -m rice_manager
 ```
 
-## Safety
+Run the tests with:
 
-Importing only copies files into the application's data directory. Symbolic links and special files are rejected. Applying a profile will require a backup, a clear change preview, and explicit confirmation.
+```bash
+pytest
+```
+
+## Safety roadmap
+
+Applying a profile will require a backup, a clear change preview, dependency checks, and explicit confirmation. Those features are not implemented yet.
 
 ## License
 
