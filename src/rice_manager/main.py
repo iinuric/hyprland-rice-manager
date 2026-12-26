@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from rice_manager.dependency_checker import check_dependencies
 from rice_manager.github_import import import_github_profile
 from rice_manager.profile_preview import inspect_profile
 from rice_manager.profile_store import ProfileError, import_profile, list_profiles
@@ -89,12 +90,15 @@ class MainWindow(QMainWindow):
         import_button.clicked.connect(self.import_rice)
         github_button = QPushButton("Import from GitHub")
         github_button.clicked.connect(self.import_from_github)
+        dependency_button = QPushButton("Check dependencies")
+        dependency_button.clicked.connect(self.show_dependencies)
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_profiles)
 
         buttons = QHBoxLayout()
         buttons.addWidget(import_button)
         buttons.addWidget(github_button)
+        buttons.addWidget(dependency_button)
         buttons.addWidget(refresh_button)
         buttons.addStretch()
 
@@ -217,6 +221,40 @@ class MainWindow(QMainWindow):
         current = self.assets.currentItem()
         if current is not None:
             self.show_image_preview(current)
+
+    def show_dependencies(self) -> None:
+        if self.current_profile is None or not self.current_profile.is_dir():
+            QMessageBox.information(
+                self, "Dependency check", "Select an imported rice profile first."
+            )
+            return
+
+        dependencies = check_dependencies(self.current_profile)
+        if not dependencies:
+            QMessageBox.information(
+                self,
+                "Dependency check",
+                "No known external tools were detected. This does not guarantee "
+                "that the rice has no dependencies.",
+            )
+            return
+
+        lines = []
+        for item in dependencies:
+            status = "Available on PATH" if item["installed"] else "Not found on PATH"
+            lines.append(
+                f"{item['command']} — {status}\n"
+                f"  Arch: {item['arch_package']} | Debian/Ubuntu: "
+                f"{item['debian_package']}\n  {item['reason']}"
+            )
+
+        message = "\n\n".join(lines)
+        message += (
+            "\n\nThese are detection hints, not an installation list. "
+            "Review package names for your distribution before installing anything. "
+            "No packages were installed or changed."
+        )
+        QMessageBox.information(self, "Dependency check", message)
 
     def import_from_github(self) -> None:
         url, accepted = QInputDialog.getText(
