@@ -3,23 +3,26 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
+    QHBoxLayout,
+    QInputDialog,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
-    QInputDialog,
     QMessageBox,
     QPushButton,
-    QHBoxLayout,
+    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
 from rice_manager.github_import import import_github_profile
+from rice_manager.profile_preview import inspect_profile
 from rice_manager.profile_store import ProfileError, import_profile, list_profiles
 
 
@@ -27,7 +30,9 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Hyprland Rice Manager")
-        self.resize(980, 640)
+        self.resize(1100, 720)
+        self.current_profile: Path | None = None
+        self.preview_images: list[Path] = []
 
         title = QLabel("Rice Library")
         title.setObjectName("title")
@@ -37,16 +42,53 @@ class MainWindow(QMainWindow):
         self.profiles = QListWidget()
         self.profiles.currentItemChanged.connect(self.show_profile_details)
 
-        self.details = QLabel("Select a profile to see its details.")
+        self.details = QLabel("Select a profile to inspect its contents.")
         self.details.setWordWrap(True)
         self.details.setObjectName("details")
 
+        self.assets = QListWidget()
+        self.assets.currentItemChanged.connect(self.show_image_preview)
+        self.assets.setMinimumWidth(230)
+
+        self.image_preview = QLabel("Select a wallpaper or image to preview.")
+        self.image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image_preview.setMinimumSize(300, 220)
+        self.image_preview.setObjectName("imagePreview")
+        self.image_preview.setWordWrap(True)
+
+        preview_column = QVBoxLayout()
+        preview_heading = QLabel("Wallpaper & image preview")
+        preview_heading.setObjectName("sectionTitle")
+        preview_column.addWidget(preview_heading)
+        preview_column.addWidget(self.image_preview, 1)
+
+        preview_widget = QWidget()
+        preview_widget.setLayout(preview_column)
+
+        asset_splitter = QSplitter(Qt.Orientation.Horizontal)
+        asset_splitter.addWidget(self.assets)
+        asset_splitter.addWidget(preview_widget)
+        asset_splitter.setStretchFactor(0, 1)
+        asset_splitter.setStretchFactor(1, 2)
+
+        left_column = QVBoxLayout()
+        library_heading = QLabel("Profiles")
+        library_heading.setObjectName("sectionTitle")
+        left_column.addWidget(library_heading)
+        left_column.addWidget(self.profiles, 1)
+        left_widget = QWidget()
+        left_widget.setLayout(left_column)
+
+        main_splitter = QSplitter(Qt.Orientation.Horizontal)
+        main_splitter.addWidget(left_widget)
+        main_splitter.addWidget(asset_splitter)
+        main_splitter.setStretchFactor(0, 1)
+        main_splitter.setStretchFactor(1, 3)
+
         import_button = QPushButton("Import a rice")
         import_button.clicked.connect(self.import_rice)
-
         github_button = QPushButton("Import from GitHub")
         github_button.clicked.connect(self.import_from_github)
-
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_profiles)
 
@@ -57,18 +99,17 @@ class MainWindow(QMainWindow):
         buttons.addStretch()
 
         note = QLabel(
-            "Imported files are stored locally. Nothing is applied to your desktop."
+            "Preview is read-only. Imported files are never executed or applied."
         )
         note.setWordWrap(True)
         note.setObjectName("note")
 
         layout = QVBoxLayout()
-        layout.setContentsMargins(32, 28, 32, 28)
-        layout.setSpacing(14)
+        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setSpacing(12)
         layout.addWidget(title)
         layout.addWidget(subtitle)
-        layout.addSpacing(12)
-        layout.addWidget(self.profiles, 1)
+        layout.addWidget(main_splitter, 1)
         layout.addWidget(self.details)
         layout.addLayout(buttons)
         layout.addWidget(note)
@@ -80,14 +121,18 @@ class MainWindow(QMainWindow):
             "QMainWindow, QWidget { background: #11131b; color: #e6e8f0; }"
             "QLabel#title { font-size: 28px; font-weight: 700; color: #d9d8ef; }"
             "QLabel#subtitle, QLabel#note { color: #a6a8ba; }"
-            "QLabel#details { color: #c8c9d8; padding: 8px 2px; }"
+            "QLabel#details { color: #c8c9d8; padding: 7px 2px; }"
+            "QLabel#sectionTitle { color: #d9d8ef; font-size: 15px; font-weight: 600; }"
+            "QLabel#imagePreview { background: #191c28; border: 1px solid #303449;"
+            " border-radius: 10px; color: #a6a8ba; padding: 8px; }"
             "QListWidget { background: #191c28; border: 1px solid #303449;"
-            " border-radius: 10px; padding: 12px; }"
-            "QListWidget::item { padding: 9px; border-radius: 6px; }"
+            " border-radius: 10px; padding: 10px; }"
+            "QListWidget::item { padding: 8px; border-radius: 6px; }"
             "QListWidget::item:selected { background: #34334d; }"
             "QPushButton { background: #34334d; border: 0; border-radius: 8px;"
             " padding: 10px 16px; color: #f2efff; }"
             "QPushButton:hover { background: #454361; }"
+            "QSplitter::handle { background: #303449; width: 3px; }"
         )
         self.refresh_profiles()
 
@@ -101,6 +146,8 @@ class MainWindow(QMainWindow):
             self.profiles.addItem("No profiles imported yet")
             self.profiles.setEnabled(False)
             self.details.setText("Choose “Import a rice” to add a local folder.")
+            self.assets.clear()
+            self.image_preview.setText("No profile selected.")
         else:
             self.profiles.setEnabled(True)
             self.profiles.setCurrentRow(0)
@@ -111,11 +158,59 @@ class MainWindow(QMainWindow):
         profile = current.data(Qt.ItemDataRole.UserRole)
         if not profile:
             return
+
+        self.current_profile = Path(profile["folder"])
+        summary = inspect_profile(self.current_profile)
+        components = summary["components"]
+        component_text = ", ".join(components) if components else "No known configs detected"
+        self.preview_images = summary["images"]
+
+        suffix = " (scan limit reached)" if summary["truncated"] else ""
         self.details.setText(
-            f"Files: {profile['file_count']}    "
-            f"Imported: {profile['imported_at']}\n"
+            f"Files: {profile['file_count']}    Imported: {profile['imported_at']}\n"
+            f"Detected: {component_text}{suffix}\n"
             f"Location: {profile['folder']}"
         )
+
+        self.assets.clear()
+        for image_path in self.preview_images:
+            item = QListWidgetItem(image_path.relative_to(self.current_profile).as_posix())
+            item.setData(Qt.ItemDataRole.UserRole, image_path)
+            self.assets.addItem(item)
+
+        if self.assets.count():
+            self.assets.setCurrentRow(0)
+        else:
+            self.image_preview.setText("No supported wallpaper or image files found.")
+
+    def show_image_preview(self, current: QListWidgetItem | None, _previous=None) -> None:
+        if current is None:
+            return
+        image_path = current.data(Qt.ItemDataRole.UserRole)
+        if not image_path:
+            return
+
+        reader = QImageReader(str(image_path))
+        reader.setAutoTransform(True)
+        reader.setScaledSize(QSize(1200, 800))
+        image = reader.read()
+        if image.isNull():
+            self.image_preview.setText("This image could not be previewed.")
+            return
+        pixmap = QPixmap.fromImage(image)
+        self.image_preview.setPixmap(
+            pixmap.scaled(
+                self.image_preview.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        current = self.assets.currentItem()
+        if current is not None:
+            self.show_image_preview(current)
 
     def import_from_github(self) -> None:
         url, accepted = QInputDialog.getText(
