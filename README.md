@@ -2,19 +2,16 @@
 
 A graphical desktop application for organizing, previewing, importing, and switching between Hyprland rice profiles.
 
-## Planned features
+## Features
 
-- Keep multiple rice profiles in one place.
-- Import from a local folder or GitHub repository.
-- Preview profile files and wallpapers before applying.
-- Back up the current configuration before changes.
-- Restore a previous setup.
-- Check for missing applications, themes, fonts, and other dependencies.
-- Support modern Hyprland Lua configuration and traditional config files where practical.
+- Import rice folders into a local profile library.
+- Browse imported profiles and see basic file information.
+- Keep multiple profiles separately.
+- Planned: GitHub import, previews, dependency checks, backups, restore, and safe apply.
 
 ## Current status
 
-Early development. The first milestone is a safe profile browser and importer. Applying configurations will come later, after backup, validation, and confirmation flows are ready.
+Early development. Local folder importing is implemented. Imported files are stored under `~/.local/share/hyprland-rice-manager/profiles`. The app does not execute imported files or apply them to your desktop.
 
 ## Development
 
@@ -29,7 +26,7 @@ python -m rice_manager
 
 ## Safety
 
-The application must never silently overwrite desktop configuration. Applying a profile will require a backup, a clear change preview, and explicit confirmation.
+Importing only copies files into the application's data directory. Symbolic links and special files are rejected. Applying a profile will require a backup, a clear change preview, and explicit confirmation.
 
 ## License
 
