@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -48,9 +49,7 @@ def test_restore_creates_pre_restore_backup(tmp_path: Path) -> None:
 def test_restore_into_empty_config_does_not_require_pre_backup(tmp_path: Path) -> None:
     make_config(tmp_path)
     backup = create_backup(tmp_path)
-    (tmp_path / ".config" / "hypr").rename(tmp_path / ".config" / "hypr-away")
-    (tmp_path / ".config" / "hypr-away").rename(tmp_path / ".config" / "other")
-    (tmp_path / ".config" / "other").rename(tmp_path / "other")
+    shutil.rmtree(tmp_path / ".config" / "hypr")
 
     restore_backup(backup, tmp_path)
 
