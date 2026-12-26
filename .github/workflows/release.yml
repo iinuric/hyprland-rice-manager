@@ -1,0 +1,58 @@
+name: Publish alpha release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build and test tools
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest
+
+      - name: Build wheel and source archive
+        run: python -m build
+
+      - name: Validate distribution archives
+        run: python -m twine check dist/*
+
+      - name: Verify release version
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if version != "0.1.0a1":
+              raise SystemExit(f"Expected 0.1.0a1, found {version}")
+          PY
+
+      - name: Create GitHub prerelease and attach distributions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v0.1.0-alpha.1 dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target main \
+            --title "Hyprland Rice Manager v0.1.0-alpha.1" \
+            --notes-file RELEASE_NOTES.md \
+            --prerelease
