@@ -12,11 +12,14 @@ A graphical desktop application for organizing Hyprland rice profiles.
 - Inspect profiles without executing their scripts or applying their configuration.
 - Check likely external tools and whether their commands are available on PATH.
 - Show package-name hints for Arch and Debian/Ubuntu without installing anything.
-- Planned: backups, restore, and safe one-click apply.
+- Back up supported desktop configuration folders into a timestamped local backup library.
+- Restore a selected backup after an explicit confirmation, with an automatic pre-restore backup.
 
 ## Current status
 
-Early development. Local-folder and public GitHub importing, profile inspection, and image previews are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+Early development. Local-folder and public GitHub importing, profile inspection, image previews, dependency hints, and configuration backup/restore are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+
+The backup feature currently covers selected folders under `~/.config`: Hyprland, Waybar, Kitty, Dunst, Hyprlock, Wofi, Rofi, GTK 3/4, and Kvantum. It does not back up the entire home directory. Symbolic links and special files are rejected. Restoring replaces only folders present in the selected backup, asks for confirmation in the GUI, and automatically backs up existing supported configuration first. No scripts or commands are run during backup or restore.
 
 The preview scanner reads filenames and image assets only. The dependency checker statically scans a limited set of text configuration files for known command names and checks availability with PATH lookup. These results are hints, not a complete dependency manifest. Neither feature executes scripts, sources configuration files, installs packages, or modifies your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and scanners have file-count limits to keep very large repositories manageable.
 
@@ -50,7 +53,7 @@ pytest
 
 ## Safety roadmap
 
-Backups, restore, and safe one-click apply are still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
+Safe one-click apply is still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
 
 ## License
 
