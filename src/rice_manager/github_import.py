@@ -80,28 +80,42 @@ def _extract_archive(archive_data: bytes, destination: Path) -> Path:
             raise ProfileError("The repository contains too many files to import.")
 
         total_size = 0
+        seen_paths: set[str] = set()
         for entry in entries:
             path = PurePosixPath(entry.filename)
+            normalized = path.as_posix().rstrip("/")
             mode = entry.external_attr >> 16
             file_type = stat.S_IFMT(mode)
-            if path.is_absolute() or ".." in path.parts or "\\" in entry.filename:
-                raise ProfileError("The archive contains an unsafe file path.")
+            if (
+                not normalized
+                or path.is_absolute()
+                or ".." in path.parts
+                or "\\" in entry.filename
+                or normalized in seen_paths
+            ):
+                raise ProfileError("The archive contains an unsafe or duplicate file path.")
+            seen_paths.add(normalized)
+            if entry.flag_bits & 0x1:
+                raise ProfileError("Encrypted repository archives are not supported.")
             if file_type not in (0, stat.S_IFREG, stat.S_IFDIR):
                 raise ProfileError("The archive contains a link or special file.")
             total_size += entry.file_size
             if total_size > _MAX_EXTRACTED_BYTES:
                 raise ProfileError("The extracted repository would exceed the 250 MB limit.")
 
-        for entry in entries:
-            relative = PurePosixPath(entry.filename)
-            target = destination.joinpath(*relative.parts)
-            if entry.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(entry) as source, target.open("wb") as output:
-                while chunk := source.read(1024 * 1024):
-                    output.write(chunk)
+        try:
+            for entry in entries:
+                relative = PurePosixPath(entry.filename)
+                target = destination.joinpath(*relative.parts)
+                if entry.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(entry) as source, target.open("xb") as output:
+                    while chunk := source.read(1024 * 1024):
+                        output.write(chunk)
+        except (OSError, RuntimeError, zipfile.BadZipFile) as error:
+            raise ProfileError("The repository archive could not be safely extracted.") from error
 
     top_level = [path for path in destination.iterdir()]
     if len(top_level) == 1 and top_level[0].is_dir():
