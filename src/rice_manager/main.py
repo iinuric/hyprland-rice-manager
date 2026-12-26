@@ -241,8 +241,8 @@ class MainWindow(QMainWindow):
         if is_video:
             self.image_preview.setPixmap(QPixmap())
             self.image_preview.setText(
-                "Live wallpaper video detected. Save it to the Live library below. "
-                "Video playback and desktop activation are not enabled yet.\n\n"
+                "Live wallpaper video detected. Save it to the Live library below, then use "
+                "Play live wallpaper to start silent playback on all displays.\n\n"
                 f"{image_path.name}"
             )
             return
