@@ -10,13 +10,15 @@ A graphical desktop application for organizing Hyprland rice profiles.
 - Preview detected components such as Hyprland, Waybar, Kitty, Dunst, and Hyprlock.
 - Browse and preview wallpaper and image assets inside an imported rice.
 - Inspect profiles without executing their scripts or applying their configuration.
-- Planned: dependency checks, backups, restore, and safe one-click apply.
+- Check likely external tools and whether their commands are available on PATH.
+- Show package-name hints for Arch and Debian/Ubuntu without installing anything.
+- Planned: backups, restore, and safe one-click apply.
 
 ## Current status
 
 Early development. Local-folder and public GitHub importing, profile inspection, and image previews are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
 
-The preview scanner reads filenames and image assets only. It does not execute scripts, source configuration files, install packages, or modify your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and the scanner has a file-count limit to keep very large repositories manageable.
+The preview scanner reads filenames and image assets only. The dependency checker statically scans a limited set of text configuration files for known command names and checks availability with PATH lookup. These results are hints, not a complete dependency manifest. Neither feature executes scripts, sources configuration files, installs packages, or modifies your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and scanners have file-count limits to keep very large repositories manageable.
 
 ## Importing from GitHub
 
@@ -48,7 +50,7 @@ pytest
 
 ## Safety roadmap
 
-Applying a profile will require a backup, a clear change preview, dependency checks, and explicit confirmation. Those features are not implemented yet.
+Backups, restore, and safe one-click apply are still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
 
 ## License
 
