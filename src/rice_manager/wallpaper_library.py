@@ -39,18 +39,25 @@ def save_wallpaper_asset(profile: str | Path, asset: str | Path) -> Path:
         raise WallpaperError("Select a valid imported profile.")
 
     root = profile_root.resolve()
-    source = Path(asset).expanduser()
+    source = Path(asset).expanduser().absolute()
+    try:
+        lexical_relative = source.relative_to(root)
+    except ValueError:
+        raise WallpaperError("Choose an asset located inside the selected profile.") from None
+
+    current = root
+    for part in lexical_relative.parts:
+        current = current / part
+        if current.is_symlink():
+            raise WallpaperError("Symbolic-link wallpaper assets are not supported.")
+
     try:
         resolved = source.resolve(strict=True)
         relative = resolved.relative_to(root)
     except (OSError, ValueError):
         raise WallpaperError("Choose an asset located inside the selected profile.") from None
-
-    current = root
-    for part in relative.parts:
-        current = current / part
-        if current.is_symlink():
-            raise WallpaperError("Symbolic-link wallpaper assets are not supported.")
+    if relative != lexical_relative:
+        raise WallpaperError("Symbolic-link wallpaper assets are not supported.")
 
     if not resolved.is_file():
         raise WallpaperError("The selected wallpaper is not a regular file.")
