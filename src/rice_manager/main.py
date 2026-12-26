@@ -192,7 +192,13 @@ class MainWindow(QMainWindow):
 
         reader = QImageReader(str(image_path))
         reader.setAutoTransform(True)
-        reader.setScaledSize(QSize(1200, 800))
+        original_size = reader.size()
+        if original_size.isValid():
+            reader.setScaledSize(
+                original_size.scaled(
+                    QSize(1200, 800), Qt.AspectRatioMode.KeepAspectRatio
+                )
+            )
         image = reader.read()
         if image.isNull():
             self.image_preview.setText("This image could not be previewed.")
