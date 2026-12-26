@@ -18,6 +18,9 @@ class ApplyError(ValueError):
     """Raised when a profile cannot be safely applied."""
 
 
+MAX_APPLY_FILES = 5000
+
+
 def _profile_sources(profile: Path) -> dict[str, Path]:
     if profile.is_symlink() or not profile.is_dir():
         raise ApplyError("Select a valid imported profile folder.")
@@ -51,16 +54,21 @@ def _profile_sources(profile: Path) -> dict[str, Path]:
     return found
 
 
-def _validate_tree(root: Path) -> int:
-    count = 0
+def _validate_tree(root: Path) -> list[str]:
+    files: list[str] = []
     for item in root.rglob("*"):
         if item.is_symlink():
             raise ApplyError(f"Symbolic links are not supported: {item.relative_to(root)}")
         if item.is_file():
-            count += 1
+            files.append(item.relative_to(root).as_posix())
+            if len(files) > MAX_APPLY_FILES:
+                raise ApplyError(
+                    f"A rice may contain at most {MAX_APPLY_FILES} supported config "
+                    "files for one-click apply."
+                )
         elif not item.is_dir():
             raise ApplyError(f"Unsupported special file: {item.relative_to(root)}")
-    return count
+    return sorted(files)
 
 
 def preview_apply(profile: str | Path, home: Path | None = None) -> dict[str, object]:
@@ -73,14 +81,19 @@ def preview_apply(profile: str | Path, home: Path | None = None) -> dict[str, ob
     details = []
     total_files = 0
     for name, source in sorted(sources.items()):
-        files = _validate_tree(source)
-        total_files += files
+        file_paths = _validate_tree(source)
+        total_files += len(file_paths)
+        if total_files > MAX_APPLY_FILES:
+            raise ApplyError(
+                f"A rice may contain at most {MAX_APPLY_FILES} supported config "
+                "files for one-click apply."
+            )
         target = config / name
         details.append({
             "name": name,
             "source": source,
             "target": target,
-            "files": files,
+            "files": file_paths,
             "replaces_existing": target.exists(),
         })
     return {
