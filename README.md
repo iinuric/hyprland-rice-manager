@@ -10,6 +10,7 @@ A graphical desktop application for organizing Hyprland rice profiles.
 - Preview detected components such as Hyprland, Waybar, Kitty, Dunst, and Hyprlock.
 - Browse and preview wallpaper image assets and detect live-wallpaper video files inside an imported rice.
 - Save selected static wallpapers and live-wallpaper videos into separate app-managed libraries without overwriting existing files.
+- Start and stop saved live wallpapers on all Hyprland displays using mpvpaper, with explicit confirmation.
 - Inspect profiles without executing their scripts or applying their configuration.
 - Check likely external tools and whether their commands are available on PATH.
 - Show package-name hints for Arch and Debian/Ubuntu without installing anything.
@@ -26,7 +27,7 @@ The backup feature currently covers selected folders under `~/.config`: Hyprland
 
 The apply feature accepts supported configuration folders at the profile root or inside `.config`. It only writes the allowlisted folders under `~/.config`; it does not run scripts, install packages, reload Hyprland, or start applications. Existing supported configuration is backed up before replacement. Files may take effect when the relevant application is next reloaded or a new session starts.
 
-The preview scanner reads filenames, image assets, and supported live-wallpaper video filenames only. Selected images and videos can be copied into separate app-managed wallpaper libraries under `~/.local/share/hyprland-rice-manager/wallpapers/static` and `~/.local/share/hyprland-rice-manager/wallpapers/live`. Existing files are never overwritten. Video playback and desktop wallpaper activation are not implemented yet. The dependency checker statically scans a limited set of text configuration files for known command names and checks availability with PATH lookup. These results are hints, not a complete dependency manifest. Neither feature executes scripts, sources configuration files, installs packages, or modifies your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and scanners have file-count limits to keep very large repositories manageable.
+The preview scanner reads filenames, image assets, and supported live-wallpaper video filenames only. Selected images and videos can be copied into separate app-managed wallpaper libraries under `~/.local/share/hyprland-rice-manager/wallpapers/static` and `~/.local/share/hyprland-rice-manager/wallpapers/live`. Existing files are never overwritten. On Hyprland Wayland sessions, the app can start `mpvpaper` to play a saved video silently on all displays in a loop, with automatic pausing when the wallpaper is hidden. The user must confirm before playback starts. The app starts only its own player process, provides a Stop control, and stops that process when the app closes. It does not install mpvpaper or create a startup service. The dependency checker statically scans a limited set of text configuration files for known command names and checks availability with PATH lookup. These results are hints, not a complete dependency manifest. Neither feature executes scripts, sources configuration files, installs packages, or modifies your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and scanners have file-count limits to keep very large repositories manageable.
 
 ## Importing from GitHub
 
@@ -58,7 +59,7 @@ pytest
 
 ## Safety roadmap
 
-Broader component support, deeper dependency manifests, live-wallpaper playback, and optional desktop wallpaper activation remain planned. Applying configuration requires a clear change preview and explicit confirmation.
+Broader component support, deeper dependency manifests, static wallpaper activation, and optional persistent live-wallpaper startup remain planned. Applying configuration requires a clear change preview and explicit confirmation.
 
 ## License
 
