@@ -6,15 +6,17 @@ A graphical desktop application for organizing Hyprland rice profiles.
 
 - Import rice folders from your computer.
 - Import public GitHub repositories, including a selected branch.
-- Browse imported profiles and see basic file information.
-- Keep multiple profiles separately in a local library.
-- Planned: profile previews, dependency checks, backups, restore, and safe apply.
+- Browse multiple profiles in a local rice library.
+- Preview detected components such as Hyprland, Waybar, Kitty, Dunst, and Hyprlock.
+- Browse and preview wallpaper and image assets inside an imported rice.
+- Inspect profiles without executing their scripts or applying their configuration.
+- Planned: dependency checks, backups, restore, and safe one-click apply.
 
 ## Current status
 
-Early development. Local-folder and public GitHub importing are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+Early development. Local-folder and public GitHub importing, profile inspection, and image previews are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
 
-The application treats imported repositories as data: it does not run scripts, install packages, or apply configuration files to your desktop.
+The preview scanner reads filenames and image assets only. It does not execute scripts, source configuration files, install packages, or modify your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and the scanner has a file-count limit to keep very large repositories manageable.
 
 ## Importing from GitHub
 
@@ -25,7 +27,7 @@ https://github.com/owner/repository
 https://github.com/owner/repository/tree/branch-name
 ```
 
-Private repositories are not supported yet. GitHub imports are limited to a 50 MB download and 250 MB extracted size. Unsafe archive paths, symbolic links, and special files are rejected.
+Private repositories are not supported yet. GitHub imports are limited to a 50 MB download and 250 MB extracted size. Unsafe archive paths, symbolic links, special files, and duplicate paths are rejected.
 
 ## Development
 
