@@ -55,3 +55,13 @@ def test_extract_valid_repository_archive(tmp_path) -> None:
 def test_reject_archive_path_traversal(tmp_path) -> None:
     with pytest.raises(ProfileError, match="unsafe file path"):
         _extract_archive(_zip_with_file("../outside.txt"), tmp_path)
+
+def test_reject_duplicate_archive_paths(tmp_path) -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("example-rice-main/config.conf", "first")
+        archive.writestr("example-rice-main/config.conf", "second")
+
+    with pytest.raises(ProfileError, match="duplicate file path"):
+        _extract_archive(buffer.getvalue(), tmp_path)
+
