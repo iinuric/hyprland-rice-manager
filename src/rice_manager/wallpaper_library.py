@@ -62,7 +62,8 @@ def save_wallpaper_asset(profile: str | Path, asset: str | Path) -> Path:
     if not resolved.is_file():
         raise WallpaperError("The selected wallpaper is not a regular file.")
 
-    suffix = resolved.suffix.lower()
+    extension = resolved.suffix
+    suffix = extension.lower()
     if suffix in IMAGE_SUFFIXES:
         kind = "static"
     elif suffix in VIDEO_SUFFIXES:
@@ -79,10 +80,10 @@ def save_wallpaper_asset(profile: str | Path, asset: str | Path) -> Path:
     destination_dir = wallpaper_library_directory(kind)
     stem = re.sub(r"[^A-Za-z0-9._-]+", "-", resolved.stem).strip(".-_")[:80]
     stem = stem or "wallpaper"
-    destination = destination_dir / f"{stem}{suffix}"
+    destination = destination_dir / f"{stem}{extension}"
     counter = 2
     while destination.exists():
-        destination = destination_dir / f"{stem}-{counter}{suffix}"
+        destination = destination_dir / f"{stem}-{counter}{extension}"
         counter += 1
 
     try:
