@@ -14,7 +14,7 @@ A graphical desktop application for organizing Hyprland rice profiles.
 - Show package-name hints for Arch and Debian/Ubuntu without installing anything.
 - Back up supported desktop configuration folders into a timestamped local backup library.
 - Restore a selected backup after an explicit confirmation, with an automatic pre-restore backup.
-- Preview which supported folders and files a rice will change before applying it.
+- Preview the exact file paths and whether each will be created or replaced before applying a rice.
 - Apply supported configuration folders with automatic backup and rollback on copy errors.
 
 ## Current status
