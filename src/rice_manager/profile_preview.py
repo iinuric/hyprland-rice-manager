@@ -40,7 +40,10 @@ def inspect_profile(folder: str | Path) -> dict[str, object]:
         filename = path.name.lower()
         relative_parts = {part.lower() for part in path.relative_to(root).parts[:-1]}
         for component, known_files in _COMPONENTS.items():
-            if filename in known_files or component.lower().split()[0] in relative_parts:
+            if component == "Wofi / Rofi":
+                if {"wofi", "rofi"} & relative_parts:
+                    components.add(component)
+            elif filename in known_files or component.lower().split()[0] in relative_parts:
                 components.add(component)
 
         if path.suffix.lower() in IMAGE_SUFFIXES and len(images) < MAX_IMAGE_PREVIEWS:
