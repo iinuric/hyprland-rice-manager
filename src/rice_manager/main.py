@@ -281,7 +281,11 @@ class MainWindow(QMainWindow):
         )
 
     def restore_setup(self) -> None:
-        backups = list_backups()
+        try:
+            backups = list_backups()
+        except (BackupError, OSError) as error:
+            QMessageBox.warning(self, "Restore unavailable", str(error))
+            return
         if not backups:
             QMessageBox.information(
                 self, "Restore backup", "No valid backups were found."
