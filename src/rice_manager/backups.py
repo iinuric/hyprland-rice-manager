@@ -170,8 +170,9 @@ def restore_backup(backup: str | Path, home: Path | None = None) -> Path:
     if config.exists() and not config.is_dir():
         raise BackupError("The .config path is not a directory.")
 
-    # This must succeed before any existing configuration is replaced.
-    create_backup(home_path)
+    # Protect existing supported configuration before replacing any of it.
+    if any((config / name).exists() for name in names):
+        create_backup(home_path)
     config.mkdir(parents=True, exist_ok=True)
 
     for name in names:
