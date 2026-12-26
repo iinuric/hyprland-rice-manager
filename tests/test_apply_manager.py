@@ -29,6 +29,12 @@ def test_preview_lists_supported_folders_without_modifying_home(tmp_path: Path) 
 
     assert preview["folder_count"] == 2
     assert preview["file_count"] == 2
+    planned_files = {
+        path
+        for folder in preview["folders"]
+        for path in folder["files"]
+    }
+    assert planned_files == {"hyprland.conf", "config.jsonc"}
     assert not (home / ".config").exists()
 
 
