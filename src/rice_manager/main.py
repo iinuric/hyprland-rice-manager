@@ -21,7 +21,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from rice_manager.backups import BackupError, create_backup, list_backups, restore_backup
+from rice_manager.backups import (
+    BackupError,
+    create_backup,
+    list_backups,
+    restore_backup,
+)
 from rice_manager.dependency_checker import check_dependencies
 from rice_manager.github_import import import_github_profile
 from rice_manager.profile_preview import inspect_profile
@@ -270,7 +275,9 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Backup failed", str(error))
             return
         QMessageBox.information(
-            self, "Backup created", f"Your supported configuration folders were saved to:\n{backup}"
+            self,
+            "Backup created",
+            f"Your supported configuration folders were saved to:\n{backup}",
         )
 
     def restore_setup(self) -> None:
@@ -281,10 +288,7 @@ class MainWindow(QMainWindow):
             )
             return
 
-        labels = [
-            f"{item['created_at']} — {item['folders']}"
-            for item in backups
-        ]
+        labels = [f"{item['created_at']} — {item['folders']}" for item in backups]
         selected, accepted = QInputDialog.getItem(
             self, "Restore backup", "Choose a backup:", labels, 0, False
         )
@@ -309,7 +313,9 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Restore failed", str(error))
             return
         QMessageBox.information(
-            self, "Restore complete", f"Configuration restored from:\n{restored}"
+            self,
+            "Restore complete",
+            f"Configuration restored from:\n{restored}",
         )
 
     def import_from_github(self) -> None:
