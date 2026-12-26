@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
+    QInputDialog,
     QPushButton,
     QHBoxLayout,
     QVBoxLayout,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from rice_manager.profile_store import ProfileError, import_profile, list_profiles
+from rice_manager.github_import import import_github_profile
 
 
 class MainWindow(QMainWindow):
@@ -42,11 +44,15 @@ class MainWindow(QMainWindow):
         import_button = QPushButton("Import a rice")
         import_button.clicked.connect(self.import_rice)
 
+        github_button = QPushButton("Import from GitHub")
+        github_button.clicked.connect(self.import_from_github)
+
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_profiles)
 
         buttons = QHBoxLayout()
         buttons.addWidget(import_button)
+        buttons.addWidget(github_button)
         buttons.addWidget(refresh_button)
         buttons.addStretch()
 
@@ -109,6 +115,24 @@ class MainWindow(QMainWindow):
             f"Files: {profile['file_count']}    "
             f"Imported: {profile['imported_at']}\n"
             f"Location: {profile['folder']}"
+        )
+
+    def import_from_github(self) -> None:
+        url, accepted = QInputDialog.getText(
+            self,
+            "Import from GitHub",
+            "Public repository URL (optionally include /tree/branch):",
+        )
+        if not accepted or not url.strip():
+            return
+        try:
+            imported = import_github_profile(url)
+        except (ProfileError, OSError) as error:
+            QMessageBox.warning(self, "GitHub import failed", str(error))
+            return
+        self.refresh_profiles()
+        QMessageBox.information(
+            self, "Rice imported", f"GitHub repository saved to:\\n{imported}"
         )
 
     def import_rice(self) -> None:
