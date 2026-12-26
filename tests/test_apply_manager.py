@@ -89,3 +89,21 @@ def test_preview_rejects_symlinked_config_root(tmp_path: Path) -> None:
 
     with pytest.raises(ApplyError, match="symbolic link"):
         preview_apply(profile, home)
+
+
+def test_apply_refuses_symlinked_destination_without_changing_it(tmp_path: Path) -> None:
+    profile = make_profile(tmp_path)
+    home = tmp_path / "home"
+    config = home / ".config"
+    config.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("keep", encoding="utf-8")
+    (config / "hypr").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ApplyError):
+        apply_profile(profile, home)
+
+    assert (outside / "keep.txt").read_text(encoding="utf-8") == "keep"
+    assert (config / "hypr").is_symlink()
+    assert not (config / "waybar").exists()
