@@ -6,7 +6,7 @@ from rice_manager import dependency_checker
 def test_detects_config_components_and_command_references(tmp_path, monkeypatch) -> None:
     (tmp_path / "hypr").mkdir()
     (tmp_path / "hypr" / "hyprland.conf").write_text(
-        "exec-once = waybar\nexec-once = swww-daemon\n"
+        "exec-once = waybar\nexec-once = swww img wallpaper\n"
     )
     (tmp_path / "kitty").mkdir()
     (tmp_path / "kitty" / "kitty.conf").write_text("font_size 11\n")
