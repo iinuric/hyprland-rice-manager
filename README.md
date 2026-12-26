@@ -14,12 +14,16 @@ A graphical desktop application for organizing Hyprland rice profiles.
 - Show package-name hints for Arch and Debian/Ubuntu without installing anything.
 - Back up supported desktop configuration folders into a timestamped local backup library.
 - Restore a selected backup after an explicit confirmation, with an automatic pre-restore backup.
+- Preview which supported folders and files a rice will change before applying it.
+- Apply supported configuration folders with automatic backup and rollback on copy errors.
 
 ## Current status
 
-Early development. Local-folder and public GitHub importing, profile inspection, image previews, dependency hints, and configuration backup/restore are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+Early development. Local-folder and public GitHub importing, profile inspection, image previews, dependency hints, configuration backup/restore, and guarded profile application are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
 
 The backup feature currently covers selected folders under `~/.config`: Hyprland, Waybar, Kitty, Dunst, Hyprlock, Wofi, Rofi, GTK 3/4, and Kvantum. It does not back up the entire home directory. Symbolic links and special files are rejected. Restoring replaces only folders present in the selected backup, asks for confirmation in the GUI, and automatically backs up existing supported configuration first. No scripts or commands are run during backup or restore.
+
+The apply feature accepts supported configuration folders at the profile root or inside `.config`. It only writes the allowlisted folders under `~/.config`; it does not run scripts, install packages, reload Hyprland, or start applications. Existing supported configuration is backed up before replacement. Files may take effect when the relevant application is next reloaded or a new session starts.
 
 The preview scanner reads filenames and image assets only. The dependency checker statically scans a limited set of text configuration files for known command names and checks availability with PATH lookup. These results are hints, not a complete dependency manifest. Neither feature executes scripts, sources configuration files, installs packages, or modifies your desktop. Image previews are limited to common formats (PNG, JPEG, WebP, and BMP), and scanners have file-count limits to keep very large repositories manageable.
 
@@ -53,7 +57,7 @@ pytest
 
 ## Safety roadmap
 
-Safe one-click apply is still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
+Broader component support, deeper dependency manifests, and optional wallpaper integration remain planned. Applying configuration requires a clear change preview and explicit confirmation.
 
 ## License
 
