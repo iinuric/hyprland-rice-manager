@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from rice_manager.backups import BackupError, create_backup, list_backups, restore_backup
 from rice_manager.dependency_checker import check_dependencies
 from rice_manager.github_import import import_github_profile
 from rice_manager.profile_preview import inspect_profile
@@ -92,6 +93,10 @@ class MainWindow(QMainWindow):
         github_button.clicked.connect(self.import_from_github)
         dependency_button = QPushButton("Check dependencies")
         dependency_button.clicked.connect(self.show_dependencies)
+        backup_button = QPushButton("Back up current setup")
+        backup_button.clicked.connect(self.back_up_setup)
+        restore_button = QPushButton("Restore backup")
+        restore_button.clicked.connect(self.restore_setup)
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_profiles)
 
@@ -99,6 +104,8 @@ class MainWindow(QMainWindow):
         buttons.addWidget(import_button)
         buttons.addWidget(github_button)
         buttons.addWidget(dependency_button)
+        buttons.addWidget(backup_button)
+        buttons.addWidget(restore_button)
         buttons.addWidget(refresh_button)
         buttons.addStretch()
 
@@ -255,6 +262,55 @@ class MainWindow(QMainWindow):
             "No packages were installed or changed."
         )
         QMessageBox.information(self, "Dependency check", message)
+
+    def back_up_setup(self) -> None:
+        try:
+            backup = create_backup()
+        except (BackupError, OSError) as error:
+            QMessageBox.warning(self, "Backup failed", str(error))
+            return
+        QMessageBox.information(
+            self, "Backup created", f"Your supported configuration folders were saved to:\\n{backup}"
+        )
+
+    def restore_setup(self) -> None:
+        backups = list_backups()
+        if not backups:
+            QMessageBox.information(
+                self, "Restore backup", "No valid backups were found."
+            )
+            return
+
+        labels = [
+            f"{item['created_at']} — {item['folders']}"
+            for item in backups
+        ]
+        selected, accepted = QInputDialog.getItem(
+            self, "Restore backup", "Choose a backup:", labels, 0, False
+        )
+        if not accepted or not selected:
+            return
+        index = labels.index(selected)
+        backup_path = Path(backups[index]["folder"])
+        confirmation = QMessageBox.question(
+            self,
+            "Confirm restore",
+            "This will replace the supported configuration folders included in "
+            "the selected backup. Existing supported folders will first be backed "
+            "up automatically. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if confirmation != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            restored = restore_backup(backup_path)
+        except (BackupError, OSError) as error:
+            QMessageBox.warning(self, "Restore failed", str(error))
+            return
+        QMessageBox.information(
+            self, "Restore complete", f"Configuration restored from:\\n{restored}"
+        )
 
     def import_from_github(self) -> None:
         url, accepted = QInputDialog.getText(
