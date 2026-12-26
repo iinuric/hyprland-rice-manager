@@ -119,7 +119,8 @@ class MainWindow(QMainWindow):
         buttons.addStretch()
 
         note = QLabel(
-            "Preview is read-only. Imported files are never executed or applied."
+            "Imported files are never executed. Applying a rice requires reviewing "
+            "the changes and confirming first."
         )
         note.setWordWrap(True)
         note.setObjectName("note")
@@ -340,10 +341,12 @@ class MainWindow(QMainWindow):
 
         lines = []
         for item in preview["folders"]:
-            action = "will replace existing folder" if item["replaces_existing"] else "new folder"
-            lines.append(
-                f"{item['name']} — {item['files']} files ({action})"
+            action = (
+                "will replace existing folder"
+                if item["replaces_existing"]
+                else "new folder"
             )
+            lines.append(f"{item['name']} — {item['files']} files ({action})")
         summary = (
             f"Profile: {self.current_profile.name}\n"
             f"Folders: {preview['folder_count']}    Files: {preview['file_count']}\n\n"
