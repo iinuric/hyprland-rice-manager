@@ -122,7 +122,9 @@ def apply_profile(profile: str | Path, home: Path | None = None) -> dict[str, ob
     try:
         for item in details:
             name = str(item["name"])
-            shutil.copytree(Path(item["source"]), staged / name, symlinks=False)
+            source = Path(item["source"])
+            _validate_tree(source)
+            shutil.copytree(source, staged / name, symlinks=False)
 
         for item in details:
             name = str(item["name"])
@@ -132,7 +134,7 @@ def apply_profile(profile: str | Path, home: Path | None = None) -> dict[str, ob
             if target.exists():
                 if not target.is_dir():
                     raise ApplyError(f"Target is not a directory: {target}")
-                if any(p.is_symlink() for p in target.rglob("*")):
+                if target.is_symlink() or any(p.is_symlink() for p in target.rglob("*")):
                     raise ApplyError(f"Target contains symbolic links: {name}")
                 os.replace(target, previous / name)
                 replaced.append(name)
