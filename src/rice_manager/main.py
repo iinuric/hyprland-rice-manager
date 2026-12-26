@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from rice_manager.apply_manager import ApplyError, apply_profile, preview_apply
 from rice_manager.backups import (
     BackupError,
     create_backup,
@@ -102,6 +103,8 @@ class MainWindow(QMainWindow):
         backup_button.clicked.connect(self.back_up_setup)
         restore_button = QPushButton("Restore backup")
         restore_button.clicked.connect(self.restore_setup)
+        apply_button = QPushButton("Preview & apply")
+        apply_button.clicked.connect(self.preview_and_apply)
         refresh_button = QPushButton("Refresh")
         refresh_button.clicked.connect(self.refresh_profiles)
 
@@ -111,6 +114,7 @@ class MainWindow(QMainWindow):
         buttons.addWidget(dependency_button)
         buttons.addWidget(backup_button)
         buttons.addWidget(restore_button)
+        buttons.addWidget(apply_button)
         buttons.addWidget(refresh_button)
         buttons.addStretch()
 
@@ -320,6 +324,62 @@ class MainWindow(QMainWindow):
             self,
             "Restore complete",
             f"Configuration restored from:\n{restored}",
+        )
+
+    def preview_and_apply(self) -> None:
+        if self.current_profile is None:
+            QMessageBox.information(
+                self, "Apply rice", "Select an imported profile first."
+            )
+            return
+        try:
+            preview = preview_apply(self.current_profile)
+        except (ApplyError, OSError) as error:
+            QMessageBox.warning(self, "Cannot apply this rice", str(error))
+            return
+
+        lines = []
+        for item in preview["folders"]:
+            action = "will replace existing folder" if item["replaces_existing"] else "new folder"
+            lines.append(
+                f"{item['name']} — {item['files']} files ({action})"
+            )
+        summary = (
+            f"Profile: {self.current_profile.name}\n"
+            f"Folders: {preview['folder_count']}    Files: {preview['file_count']}\n\n"
+            + "\n".join(lines)
+            + "\n\nThe manager will copy these folders into ~/.config. "
+            "Existing supported configuration will be backed up first. "
+            "No scripts will be run, packages installed, or desktop session reloaded. "
+            "Some settings may take effect when you next reload the relevant app "
+            "or start a new session.\n\nContinue?"
+        )
+        confirmation = QMessageBox.question(
+            self,
+            "Review changes before applying",
+            summary,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if confirmation != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            result = apply_profile(self.current_profile)
+        except (ApplyError, OSError) as error:
+            QMessageBox.warning(self, "Apply failed", str(error))
+            return
+
+        backup_note = (
+            f"Safety backup: {result['backup']}"
+            if result["backup"] is not None
+            else "No existing supported folders needed backing up."
+        )
+        QMessageBox.information(
+            self,
+            "Rice applied",
+            f"Applied: {', '.join(result['applied'])}\n"
+            f"Files copied: {result['file_count']}\n{backup_note}",
         )
 
     def import_from_github(self) -> None:
