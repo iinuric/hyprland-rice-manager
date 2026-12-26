@@ -270,7 +270,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Backup failed", str(error))
             return
         QMessageBox.information(
-            self, "Backup created", f"Your supported configuration folders were saved to:\\n{backup}"
+            self, "Backup created", f"Your supported configuration folders were saved to:\n{backup}"
         )
 
     def restore_setup(self) -> None:
@@ -309,7 +309,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Restore failed", str(error))
             return
         QMessageBox.information(
-            self, "Restore complete", f"Configuration restored from:\\n{restored}"
+            self, "Restore complete", f"Configuration restored from:\n{restored}"
         )
 
     def import_from_github(self) -> None:
