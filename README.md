@@ -21,7 +21,7 @@ A graphical desktop application for organizing Hyprland rice profiles.
 
 ## Current status
 
-Early development. Local-folder and public GitHub importing, profile inspection, image previews, dependency hints, configuration backup/restore, and guarded profile application are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
+**Alpha release: `v0.1.0-alpha.1`.** The application is usable for testing, but it is an early release. Local-folder and public GitHub importing, profile inspection, image previews, dependency hints, configuration backup/restore, guarded profile application, and opt-in live-wallpaper playback are implemented. Imported profiles are stored under `~/.local/share/hyprland-rice-manager/profiles`.
 
 The backup feature currently covers selected folders under `~/.config`: Hyprland, Waybar, Kitty, Dunst, Hyprlock, Wofi, Rofi, GTK 3/4, and Kvantum. It does not back up the entire home directory. Symbolic links and special files are rejected. Restoring replaces only folders present in the selected backup, asks for confirmation in the GUI, and automatically backs up existing supported configuration first. No scripts or commands are run during backup or restore.
 
@@ -39,6 +39,19 @@ https://github.com/owner/repository/tree/branch-name
 ```
 
 Private repositories are not supported yet. GitHub imports are limited to a 50 MB download and 250 MB extracted size. Unsafe archive paths, symbolic links, special files, and duplicate paths are rejected.
+
+## Installation
+
+Requires Python 3.11 or newer and a graphical Linux desktop session. Create a virtual environment, install the wheel from the GitHub Release, then launch `rice-manager`:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install ./hyprland_rice_manager-0.1.0a1-py3-none-any.whl
+rice-manager
+```
+
+For live-wallpaper playback, use a Hyprland Wayland session and install `mpvpaper` separately. The manager does not install it automatically.
 
 ## Development
 
