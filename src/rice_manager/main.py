@@ -32,6 +32,7 @@ from rice_manager.dependency_checker import check_dependencies
 from rice_manager.github_import import import_github_profile
 from rice_manager.profile_preview import inspect_profile
 from rice_manager.profile_store import ProfileError, import_profile, list_profiles
+from rice_manager.wallpaper_library import WallpaperError, save_wallpaper_asset
 
 
 class MainWindow(QMainWindow):
@@ -57,6 +58,9 @@ class MainWindow(QMainWindow):
         self.assets = QListWidget()
         self.assets.currentItemChanged.connect(self.show_image_preview)
         self.assets.setMinimumWidth(230)
+        self.save_wallpaper_button = QPushButton("Save selected wallpaper")
+        self.save_wallpaper_button.setEnabled(False)
+        self.save_wallpaper_button.clicked.connect(self.save_selected_wallpaper)
 
         self.image_preview = QLabel("Select a wallpaper or image to preview.")
         self.image_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -69,6 +73,7 @@ class MainWindow(QMainWindow):
         preview_heading.setObjectName("sectionTitle")
         preview_column.addWidget(preview_heading)
         preview_column.addWidget(self.image_preview, 1)
+        preview_column.addWidget(self.save_wallpaper_button)
 
         preview_widget = QWidget()
         preview_widget.setLayout(preview_column)
@@ -184,7 +189,7 @@ class MainWindow(QMainWindow):
         summary = inspect_profile(self.current_profile)
         components = summary["components"]
         component_text = ", ".join(components) if components else "No known configs detected"
-        self.preview_images = summary["images"]
+        self.preview_images = summary["images"] + summary.get("videos", [])
 
         suffix = " (scan limit reached)" if summary["truncated"] else ""
         self.details.setText(
@@ -203,12 +208,23 @@ class MainWindow(QMainWindow):
             self.assets.setCurrentRow(0)
         else:
             self.image_preview.setText("No supported wallpaper or image files found.")
+            self.save_wallpaper_button.setEnabled(False)
 
     def show_image_preview(self, current: QListWidgetItem | None, _previous=None) -> None:
         if current is None:
             return
         image_path = current.data(Qt.ItemDataRole.UserRole)
         if not image_path:
+            self.save_wallpaper_button.setEnabled(False)
+            return
+        self.save_wallpaper_button.setEnabled(True)
+        if image_path.suffix.lower() in {".mp4", ".webm", ".mkv", ".mov"}:
+            self.image_preview.setPixmap(QPixmap())
+            self.image_preview.setText(
+                "Live wallpaper video detected. Save it to the Live library below. "
+                "Video playback and desktop activation are not enabled yet.\n\n"
+                f"{image_path.name}"
+            )
             return
 
         reader = QImageReader(str(image_path))
@@ -238,6 +254,27 @@ class MainWindow(QMainWindow):
         current = self.assets.currentItem()
         if current is not None:
             self.show_image_preview(current)
+
+    def save_selected_wallpaper(self) -> None:
+        if self.current_profile is None:
+            return
+        current = self.assets.currentItem()
+        if current is None:
+            return
+        asset = current.data(Qt.ItemDataRole.UserRole)
+        if not asset:
+            return
+        try:
+            saved = save_wallpaper_asset(self.current_profile, asset)
+        except (WallpaperError, OSError) as error:
+            QMessageBox.warning(self, "Wallpaper save failed", str(error))
+            return
+        kind = "Live wallpaper" if saved.parent.name == "live" else "Wallpaper"
+        QMessageBox.information(
+            self,
+            f"{kind} saved",
+            f"Copied safely into your {kind.lower()} library:\n{saved}",
+        )
 
     def show_dependencies(self) -> None:
         if self.current_profile is None or not self.current_profile.is_dir():
