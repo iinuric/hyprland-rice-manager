@@ -157,8 +157,8 @@ def restore_backup(backup: str | Path, home: Path | None = None) -> Path:
     if (
         not isinstance(names, list)
         or not names
-        or len(set(names)) != len(names)
         or any(not isinstance(name, str) or name not in CONFIG_NAMES for name in names)
+        or len(set(names)) != len(names)
     ):
         raise BackupError("The backup manifest contains unsupported folder names.")
 
