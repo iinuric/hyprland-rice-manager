@@ -339,32 +339,42 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Cannot apply this rice", str(error))
             return
 
-        lines = []
+        overview = []
+        file_details = []
         for item in preview["folders"]:
             action = (
-                "will replace existing folder"
+                "REPLACE existing folder"
                 if item["replaces_existing"]
-                else "new folder"
+                else "CREATE new folder"
             )
-            lines.append(f"{item['name']} — {item['files']} files ({action})")
-        summary = (
+            overview.append(f"{item['name']} — {len(item['files'])} files ({action})")
+            for relative_path in item["files"]:
+                file_details.append(
+                    f"{'Replace' if item['replaces_existing'] else 'Create'}: "
+                    f"~/.config/{item['name']}/{relative_path}"
+                )
+
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle("Review every file before applying")
+        dialog.setIcon(QMessageBox.Icon.Warning)
+        dialog.setText(
             f"Profile: {self.current_profile.name}\n"
-            f"Folders: {preview['folder_count']}    Files: {preview['file_count']}\n\n"
-            + "\n".join(lines)
-            + "\n\nThe manager will copy these folders into ~/.config. "
+            f"Folders: {preview['folder_count']}    Files: {preview['file_count']}"
+        )
+        dialog.setInformativeText(
+            "\n".join(overview)
+            + "\n\nOpen 'Show Details' to inspect every file path. "
             "Existing supported configuration will be backed up first. "
-            "No scripts will be run, packages installed, or desktop session reloaded. "
-            "Some settings may take effect when you next reload the relevant app "
-            "or start a new session.\n\nContinue?"
+            "The manager will not run scripts, install packages, or reload Hyprland. "
+            "Some settings may take effect when the relevant app is next reloaded "
+            "or a new session starts. Continue?"
         )
-        confirmation = QMessageBox.question(
-            self,
-            "Review changes before applying",
-            summary,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+        dialog.setDetailedText("\n".join(file_details))
+        dialog.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        if confirmation != QMessageBox.StandardButton.Yes:
+        dialog.setDefaultButton(QMessageBox.StandardButton.No)
+        if dialog.exec() != QMessageBox.StandardButton.Yes:
             return
 
         try:
