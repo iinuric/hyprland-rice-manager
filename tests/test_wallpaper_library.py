@@ -71,3 +71,15 @@ def test_reject_unsupported_file(tmp_path, monkeypatch) -> None:
 
     with pytest.raises(WallpaperError, match="Supported formats"):
         save_wallpaper_asset(profile, asset)
+
+def test_reject_symlinked_wallpaper(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path / "home")
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    real_asset = profile / "real.png"
+    real_asset.write_bytes(b"image")
+    linked_asset = profile / "linked.png"
+    linked_asset.symlink_to(real_asset)
+
+    with pytest.raises(WallpaperError, match="Symbolic-link"):
+        save_wallpaper_asset(profile, linked_asset)
