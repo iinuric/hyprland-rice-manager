@@ -91,9 +91,10 @@ def _extract_archive(archive_data: bytes, destination: Path) -> Path:
                 or path.is_absolute()
                 or ".." in path.parts
                 or "\\" in entry.filename
-                or normalized in seen_paths
             ):
-                raise ProfileError("The archive contains an unsafe or duplicate file path.")
+                raise ProfileError("The archive contains an unsafe file path.")
+            if normalized in seen_paths:
+                raise ProfileError("The archive contains a duplicate file path.")
             seen_paths.add(normalized)
             if entry.flag_bits & 0x1:
                 raise ProfileError("Encrypted repository archives are not supported.")
