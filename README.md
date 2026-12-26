@@ -53,7 +53,7 @@ pytest
 
 ## Safety roadmap
 
-Safe one-click apply is still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
+Safe one-click apply is still planned. Applying a profile will require a backup, a clear change preview, dependency review, and explicit confirmation.
 
 ## License
 
